@@ -14,7 +14,7 @@ This will call `libreoffice` on the command line to convert the file to `pdf`.
 Currently supported transformations:
 
 - `SVG` to `PNG`/`PDF`: `umake file.png` or `umake file.pdf` (uses [inkscape](https://inkscape.org/) on the command line)
-- `DOCX`/`DOC`/`ODT`/`RTF` to `PDF`: `umake file.pdf` (uses `libreoffice` on the command line)
+- `DOCX`/`DOC`/`ODT`/`RTF`/`PPTX`/`PPT` to `PDF`: `umake file.pdf` (uses `libreoffice` on the command line)
 - `XLSX`/`XLS`/`ODS` to `CSV`: `umake file.csv` (uses `libreoffice` on the command line)
 - `TEX` to `PDF`: `umake file.pdf` (uses `xelatex` on the command line)
 - `MD` to `DOCX`/`PDF`/`HTML`: `umake file.docx`, `umake file.pdf`, or `umake file.html` (uses [pandoc](https://pandoc.org/) on the command line)

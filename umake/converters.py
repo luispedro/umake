@@ -93,6 +93,8 @@ class LibreOfficeConverter(SubprocessConverter):
                     ('.csv', '.xlsx'),
                     ('.csv', '.xls'),
                     ('.csv', '.ods'),
+                    ('.pdf', '.pptx'),
+                    ('.pdf', '.ppt'),
                    )
     def build_command(self, target, src):
         if target.endswith('.pdf'):
