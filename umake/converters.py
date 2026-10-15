@@ -39,10 +39,10 @@ class SubprocessConverter(Converter):
 
 @register_converter
 class InkscapeConverter(SubprocessConverter):
-    _conversions = [
+    _conversions = (
                 ('.pdf', '.svg'),
                 ('.png', '.svg'),
-                ]
+                )
     def build_command(self, target, src):
         return ['inkscape'
                 , '--export-filename', target
@@ -51,12 +51,12 @@ class InkscapeConverter(SubprocessConverter):
 
 @register_converter
 class PandocConverter(SubprocessConverter):
-    _conversions = [
+    _conversions = (
         ('.docx', '.md'),
         ('.pdf', '.md'),
         ('.html', '.md'),
         ('.md', '.docx'),
-    ]
+    )
 
     def build_command(self, target, src):
         return [
@@ -68,7 +68,9 @@ class PandocConverter(SubprocessConverter):
 
 @register_converter
 class XelateXConverter(SubprocessConverter):
-    _conversions = [('.pdf', '.tex')]
+    _conversions = (
+            ('.pdf', '.tex'),
+            )
 
     def build_command(self, target, src):
         return ['xelatex',
@@ -84,14 +86,14 @@ class XelateXConverter(SubprocessConverter):
 
 @register_converter
 class LibreOfficeConverter(SubprocessConverter):
-    _conversions = [('.pdf', '.docx'),
+    _conversions = (('.pdf', '.docx'),
                     ('.pdf', '.doc'),
                     ('.pdf', '.odt'),
                     ('.pdf', '.rtf'),
                     ('.csv', '.xlsx'),
                     ('.csv', '.xls'),
                     ('.csv', '.ods'),
-                   ]
+                   )
     def build_command(self, target, src):
         if target.endswith('.pdf'):
             to = 'pdf'
@@ -112,20 +114,20 @@ class LibreOfficeConverter(SubprocessConverter):
 
 @register_converter
 class HeifConverter(SubprocessConverter):
-    _conversions = [('.jpeg', '.heic'),
+    _conversions = (('.jpeg', '.heic'),
                     ('.jpg',  '.heic'),
                     ('.png',  '.heic'),
-                   ]
+                   )
     def build_command(self, target, src):
         return ['heif-convert', src, target]
 
 
 @register_converter
 class ImageMagickConverter(SubprocessConverter):
-    _conversions = [
+    _conversions = (
         ('.jpg', '.png'),
         ('.png', '.jpg'),
-    ]
+    )
 
     def build_command(self, target, src):
         return ['convert', src, target]
