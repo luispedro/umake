@@ -1,16 +1,14 @@
+import os
 import pathlib
+import re
 import shutil
 import subprocess
+import tempfile
 
 registry = {}
 
-def _rename_output(target, src):
-    '''libreoffice and xelatex name their output after the source stem, and
-    inkscape lowercases the suffix, so move it onto the target if the names differ (including `.pdf` vs `.PDF`)'''
-    target = pathlib.Path(target).absolute()
-    produced = target.with_name(pathlib.Path(src).stem + target.suffix.lower())
-    if produced != target:
-        produced.replace(target)
+class ConversionError(Exception):
+    pass
 
 def register_converter(cls):
     cls.register(registry)
@@ -36,11 +34,33 @@ class SubprocessConverter(Converter):
         '''List of commands to run, in order'''
         return [self.build_command(str(target), str(src))]
 
+    def prepare_output_directory(self, outdir, src):
+        pass
+
     def __call__(self, target, src):
-        for command in self.commands(target, src):
-            if not self.quiet:
-                print(' '.join(map(str,command)))
-            subprocess.check_call(command)
+        '''Convert `src` to `target`
+
+        The tools write to a temporary directory and `target` is only replaced
+        if they succeed. The temporary directory is next to `target` so that
+        the final move stays within one filesystem.'''
+        src = pathlib.Path(src)
+        suffix = pathlib.Path(target).suffix.lower()
+        # Follow symlinks so that they are written through, not replaced
+        target = pathlib.Path(target).resolve()
+        with tempfile.TemporaryDirectory(prefix='.umake-', dir=target.parent) as outdir:
+            outdir = pathlib.Path(outdir)
+            self.prepare_output_directory(outdir, src)
+            # libreoffice and xelatex name their output after the source stem,
+            # and inkscape lowercases the suffix
+            output = outdir / (src.stem + suffix)
+            for command in self.commands(output, src):
+                if not self.quiet:
+                    print(' '.join(map(str,command)), flush=True)
+                subprocess.check_call(command)
+            # Some tools (e.g., libreoffice) can exit with status 0 even if they fail
+            if not output.is_file():
+                raise ConversionError(f'{command[0]} did not produce any output')
+            os.replace(output, target)
 
 @register_converter
 class InkscapeConverter(SubprocessConverter):
@@ -53,10 +73,6 @@ class InkscapeConverter(SubprocessConverter):
                 , '--export-filename', target
                 ,'--export-dpi=300'
                 ,src]
-
-    def __call__(self, target, src):
-        super().__call__(target, src)
-        _rename_output(target, src)
 
 @register_converter
 class PandocConverter(SubprocessConverter):
@@ -91,12 +107,18 @@ class XelateXConverter(SubprocessConverter):
                 src]
 
     def commands(self, target, src):
-        # run twice so cross-references and tables of contents are up to date
-        return super().commands(target, src) * 2
+        # Auxiliary files are not kept between invocations, so run three times
+        # to get cross-references and tables of contents up to date
+        return super().commands(target, src) * 3
 
-    def __call__(self, target, src):
-        super().__call__(target, src)
-        _rename_output(target, src)
+    def prepare_output_directory(self, outdir, src):
+        # \include{chapters/intro} writes chapters/intro.aux in the output
+        # directory, but xelatex does not create the subdirectory
+        text = src.read_text(encoding='utf-8', errors='replace')
+        for included in re.findall(r'\\include\s*\{([^}]+)\}', text):
+            subdir = (outdir / included.strip()).parent.resolve()
+            if subdir.is_relative_to(outdir):
+                subdir.mkdir(parents=True, exist_ok=True)
 
 
 @register_converter
@@ -124,10 +146,6 @@ class LibreOfficeConverter(SubprocessConverter):
                 '--convert-to', to,
                 '--outdir', str(pathlib.Path(target).absolute().parent),
                 src]
-
-    def __call__(self, target, src):
-        super().__call__(target, src)
-        _rename_output(target, src)
 
 
 @register_converter

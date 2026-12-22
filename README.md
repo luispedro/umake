@@ -33,6 +33,10 @@ umake --from docx file.pdf
 Use `--force` to overwrite an existing target without being asked, and `--dry-run` to
 print the commands without running them.
 
+Output is written to a temporary directory next to the target and only moved into
+place if the conversion succeeds, so a failed conversion does not damage an existing
+file. (`--dry-run` shows the final target instead of the temporary path.)
+
 Run `umake --list` to print all conversions supported by your installed version.
 
 

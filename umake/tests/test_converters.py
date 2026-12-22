@@ -59,13 +59,68 @@ def test_build_command_uppercase_target(target_suffix, src_suffix):
     assert converter.build_command('/some/dir/f' + target_suffix.upper(), '/some/dir/f' + src_suffix)
 
 
+def _fake_tool(monkeypatch, output_suffix, fail=False):
+    '''Replace external tools by one that writes f{output_suffix} to the output directory'''
+    def fake_check_call(command):
+        [outdir] = {part for arg in command for part in _umake_dirs(arg)}
+        (outdir / f'f{output_suffix}').write_text('new')
+        (outdir / 'f.log').write_text('log')
+        if fail:
+            raise cs.subprocess.CalledProcessError(1, command)
+    monkeypatch.setattr(cs.subprocess, 'check_call', fake_check_call)
+
+
+def _umake_dirs(arg):
+    path = cs.pathlib.Path(arg)
+    return [p for p in [path, *path.parents] if p.name.startswith('.umake-')]
+
+
 @pytest.mark.parametrize('target_suffix,src_suffix', [
     ('.pdf', '.tex'), ('.pdf', '.docx'), ('.csv', '.xlsx'), ('.pdf', '.svg'), ('.png', '.svg')])
-def test_uppercase_target_is_renamed(tmp_path, monkeypatch, target_suffix, src_suffix):
+def test_uppercase_target_keeps_lowercase_sibling(tmp_path, monkeypatch, target_suffix, src_suffix):
     # these tools always write a lowercase suffix
-    def fake_check_call(command):
-        (tmp_path / f'f{target_suffix}').write_text('output')
-    monkeypatch.setattr(cs.subprocess, 'check_call', fake_check_call)
+    _fake_tool(monkeypatch, target_suffix)
+    src = tmp_path / f'f{src_suffix}'
+    src.write_text('')
+    sibling = tmp_path / f'f{target_suffix}'
+    sibling.write_text('old')
+    if (tmp_path / sibling.name.upper()).exists():
+        pytest.skip('case-insensitive filesystem')
     target = tmp_path / f'f{target_suffix.upper()}'
-    cs.registry[(target_suffix, src_suffix)](target, tmp_path / f'f{src_suffix}')
-    assert [p.name for p in tmp_path.iterdir()] == [target.name]
+    cs.registry[(target_suffix, src_suffix)](target, src)
+    assert target.read_text() == 'new'
+    assert sibling.read_text() == 'old'
+    assert {p.name for p in tmp_path.iterdir()} == {src.name, sibling.name, target.name}
+
+
+def test_failure_keeps_existing_target(tmp_path, monkeypatch):
+    _fake_tool(monkeypatch, '.pdf', fail=True)
+    src = tmp_path / 'f.tex'
+    src.write_text('')
+    target = tmp_path / 'f.pdf'
+    target.write_text('old')
+    with pytest.raises(cs.subprocess.CalledProcessError):
+        cs.registry[('.pdf', '.tex')](target, src)
+    assert target.read_text() == 'old'
+    assert {p.name for p in tmp_path.iterdir()} == {'f.tex', 'f.pdf'}
+
+
+def test_symlinked_target_is_written_through(tmp_path, monkeypatch):
+    _fake_tool(monkeypatch, '.pdf')
+    (tmp_path / 'f.docx').write_text('')
+    (tmp_path / 'real').write_text('old')
+    target = tmp_path / 'f.pdf'
+    target.symlink_to('real')
+    cs.registry[('.pdf', '.docx')](target, tmp_path / 'f.docx')
+    assert target.is_symlink()
+    assert (tmp_path / 'real').read_text() == 'new'
+
+
+def test_xelatex_creates_include_directories(tmp_path):
+    src = tmp_path / 'f.tex'
+    src.write_text(r'\include{chapters/intro} \include{../outside/x} \include{plain}')
+    outdir = tmp_path / 'out'
+    outdir.mkdir()
+    cs.registry[('.pdf', '.tex')].prepare_output_directory(outdir, src)
+    assert [p.name for p in outdir.iterdir()] == ['chapters']
+    assert not (tmp_path / 'outside').exists()

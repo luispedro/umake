@@ -90,14 +90,15 @@ def test_list(capsys):
 def test_output_not_created(tmp_path, monkeypatch, capsys):
     _install_fake_pdf_converter(tmp_path, monkeypatch, ['true'])
     assert main(['doc.pdf']) == 1
-    assert 'was not created' in capsys.readouterr().err
+    assert 'did not produce any output' in capsys.readouterr().err
 
 
-def test_output_not_updated(tmp_path, monkeypatch, capsys):
+def test_missing_output_keeps_existing_target(tmp_path, monkeypatch, capsys):
     _install_fake_pdf_converter(tmp_path, monkeypatch, ['true'])
     (tmp_path / 'doc.pdf').write_text('old')
     assert main(['--force', 'doc.pdf']) == 1
-    assert 'was not updated' in capsys.readouterr().err
+    assert 'did not produce any output' in capsys.readouterr().err
+    assert (tmp_path / 'doc.pdf').read_text() == 'old'
 
 
 def test_force_overwrites(tmp_path, monkeypatch):
@@ -195,4 +196,4 @@ def test_dry_run(tmp_path, monkeypatch, capsys):
 def test_dry_run_shows_every_command(tmp_path, capsys):
     (tmp_path / 'doc.tex').write_text('')
     assert main(['--dry-run', str(tmp_path / 'doc.pdf')]) == 0
-    assert capsys.readouterr().out.count('xelatex') == 2
+    assert capsys.readouterr().out.count('xelatex') == 3
