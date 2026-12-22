@@ -5,8 +5,8 @@ import subprocess
 registry = {}
 
 def _rename_output(target, src):
-    '''libreoffice and xelatex name their output after the source stem, so
-    move it onto the target if the names differ (including `.pdf` vs `.PDF`)'''
+    '''libreoffice and xelatex name their output after the source stem, and
+    inkscape lowercases the suffix, so move it onto the target if the names differ (including `.pdf` vs `.PDF`)'''
     target = pathlib.Path(target).absolute()
     produced = target.with_name(pathlib.Path(src).stem + target.suffix.lower())
     if produced != target:
@@ -53,6 +53,10 @@ class InkscapeConverter(SubprocessConverter):
                 , '--export-filename', target
                 ,'--export-dpi=300'
                 ,src]
+
+    def __call__(self, target, src):
+        super().__call__(target, src)
+        _rename_output(target, src)
 
 @register_converter
 class PandocConverter(SubprocessConverter):

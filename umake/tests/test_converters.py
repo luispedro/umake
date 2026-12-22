@@ -59,7 +59,8 @@ def test_build_command_uppercase_target(target_suffix, src_suffix):
     assert converter.build_command('/some/dir/f' + target_suffix.upper(), '/some/dir/f' + src_suffix)
 
 
-@pytest.mark.parametrize('target_suffix,src_suffix', [('.pdf', '.tex'), ('.pdf', '.docx'), ('.csv', '.xlsx')])
+@pytest.mark.parametrize('target_suffix,src_suffix', [
+    ('.pdf', '.tex'), ('.pdf', '.docx'), ('.csv', '.xlsx'), ('.pdf', '.svg'), ('.png', '.svg')])
 def test_uppercase_target_is_renamed(tmp_path, monkeypatch, target_suffix, src_suffix):
     # these tools always write a lowercase suffix
     def fake_check_call(command):
