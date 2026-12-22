@@ -134,3 +134,9 @@ def test_eof_at_overwrite_prompt(tmp_path, monkeypatch, capsys):
     assert main(['doc.pdf']) == 1
     assert (tmp_path / 'doc.pdf').read_text() == 'old'
     assert '--force' in capsys.readouterr().err
+
+
+def test_dots_in_name(tmp_path, monkeypatch, recwarn):
+    _install_fake_pdf_converter(tmp_path, monkeypatch, src_name='doc.v2.md')
+    assert main(['doc.v2.pdf']) == 0
+    assert len(recwarn) == 0

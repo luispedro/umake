@@ -2,7 +2,6 @@ import sys
 import pathlib
 import subprocess
 from umake import converters as cs
-import warnings
 
 
 def parse_args(args):
@@ -57,8 +56,6 @@ def main(args=None):
     if not target.suffix:
         sys.stderr.write(f'Target {target} has no suffix, cannot determine what to convert to\n')
         return 1
-    if len(target.suffixes) > 1:
-        warnings.warn(f'File {target} has multiple suffixes {target.suffixes}, only the last one will be considered')
     ext1 = target.suffix.lower()
     if not target.absolute().parent.is_dir():
         sys.stderr.write(f'Directory {target.parent} does not exist\n')
