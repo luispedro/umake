@@ -16,6 +16,10 @@ def parse_args(args):
     parser = argparse.ArgumentParser(description='Convert files')
     parser.add_argument('target', type=pathlib.Path, help='Target file to generate', nargs='?')
     parser.add_argument('--force', action='store_true', help='Execute even if target file exists')
+    parser.add_argument('--from',
+                        dest='source_ext',
+                        metavar='EXT',
+                        help='Only consider source files with this extension')
     parser.add_argument('--supports',
                         action='store',
                         nargs=2,
@@ -65,6 +69,9 @@ def main(args=None):
         if c.stem == target.stem and c.suffix.lower() != ext1:
             if (ext1, c.suffix.lower()) in cs.registry and c.is_file():
                 candidates.append(c)
+    if args.source_ext is not None:
+        source_suffix = '.' + args.source_ext.lower().removeprefix('.')
+        candidates = [c for c in candidates if c.suffix.lower() == source_suffix]
     if len(candidates) == 0:
         sys.stderr.write(f'No candidates found for {target}\n')
         return 1
@@ -77,7 +84,7 @@ def main(args=None):
                 i = input('Which one do you want to convert? ')
                 i = int(i)
             except EOFError:
-                sys.stderr.write('\nNo source file selected\n')
+                sys.stderr.write('\nNo source file selected (use --from to choose one by extension)\n')
                 return 1
             except ValueError:
                 print('Please enter a number')

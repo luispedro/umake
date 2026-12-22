@@ -165,3 +165,17 @@ def test_overwrite_prompt(tmp_path, monkeypatch, answer, expected):
     assert main(['doc.pdf']) == 0
     assert prompts == ['Do you want to overwrite it? [y/N] ']
     assert (tmp_path / 'doc.pdf').read_text() == expected
+
+
+@pytest.mark.parametrize('ext', ['md', '.md', 'MD'])
+def test_from_selects_candidate(tmp_path, monkeypatch, ext):
+    _install_fake_pdf_converter(tmp_path, monkeypatch)
+    (tmp_path / 'doc.docx').write_text('')
+    monkeypatch.setattr('builtins.input', _raise_eof)
+    assert main(['--from', ext, 'doc.pdf']) == 0
+
+
+def test_from_without_match(tmp_path, monkeypatch, capsys):
+    _install_fake_pdf_converter(tmp_path, monkeypatch)
+    assert main(['--from', 'docx', 'doc.pdf']) == 1
+    assert 'No candidates found' in capsys.readouterr().err

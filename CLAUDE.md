@@ -22,7 +22,7 @@ Tests are pure unit tests on the converter registry; they do not invoke the exte
 Two source files under `umake/`:
 
 - `converters.py` — defines `registry`, a module-level dict mapping `(target_suffix, source_suffix)` tuples (with leading dots, e.g. `('.pdf', '.svg')`) to converter instances. **Note the key order: target first, source second.** Each converter is a `SubprocessConverter` subclass with a `_conversions` list and a `build_command(target, src)` method, registered at import time via the `@register_converter` class decorator.
-- `main.py` — argument parsing and candidate resolution: given a target path, it scans the directory for files with the same stem whose suffix pairs with the target's in the registry, prompting the user interactively when multiple candidates exist or the target already exists (bypass with `--force`).
+- `main.py` — argument parsing and candidate resolution: given a target path, it scans the directory for files with the same stem whose suffix pairs with the target's in the registry, prompting the user interactively when multiple candidates exist or the target already exists (bypass with `--from EXT` and `--force`, respectively).
 
 To add a new conversion: add a `(target_suffix, source_suffix)` pair to an existing converter's `_conversions`, or create a new `@register_converter` class in `converters.py`. Update the registry assertions in `umake/tests/test_converters.py` and the supported-transformations list in `README.md`.
 
