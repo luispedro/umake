@@ -64,9 +64,9 @@ def main(args=None):
         for i,c in enumerate(candidates):
             print(f'[{i}] {c}')
         while True:
-            print('Which one do you want to convert?')
             try:
-                i = int(input())
+                i = input('Which one do you want to convert? ')
+                i = int(i)
             except ValueError:
                 print('Please enter a number')
                 continue

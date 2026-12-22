@@ -35,7 +35,7 @@ def test_candidate_selection_rejects_bad_input(tmp_path, monkeypatch):
     monkeypatch.setitem(cs.registry, ('.pdf', '.md'), FakeConverter())
     monkeypatch.setitem(cs.registry, ('.pdf', '.docx'), FakeConverter())
     answers = iter(['not a number', '7', '-1', '0'])
-    monkeypatch.setattr('builtins.input', lambda: next(answers))
+    monkeypatch.setattr('builtins.input', lambda prompt='': next(answers))
     monkeypatch.chdir(tmp_path)
     main(['doc.pdf'])
     assert len(converted) == 1
