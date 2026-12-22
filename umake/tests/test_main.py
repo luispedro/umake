@@ -41,18 +41,18 @@ def test_candidate_selection_rejects_bad_input(tmp_path, monkeypatch):
     assert len(converted) == 1
 
 
-def _install_fake_pdf_converter(tmp_path, monkeypatch, command, src_name='doc.md'):
+def _install_fake_pdf_converter(tmp_path, monkeypatch, command=None, src_name='doc.md'):
     from umake import converters as cs
     (tmp_path / src_name).write_text('')
     class FakeTool(cs.SubprocessConverter):
         def build_command(self, target, src):
-            return command
+            return command or ['cp', src, target]
     monkeypatch.setitem(cs.registry, ('.pdf', '.md'), FakeTool())
     monkeypatch.chdir(tmp_path)
 
 
 def test_converter_success_returns_zero(tmp_path, monkeypatch):
-    _install_fake_pdf_converter(tmp_path, monkeypatch, ['true'])
+    _install_fake_pdf_converter(tmp_path, monkeypatch)
     assert main(['doc.pdf']) == 0
 
 
@@ -69,7 +69,7 @@ def test_converter_error(tmp_path, monkeypatch, capsys):
 
 
 def test_extension_matching_case_insensitive(tmp_path, monkeypatch):
-    _install_fake_pdf_converter(tmp_path, monkeypatch, ['true'], src_name='doc.MD')
+    _install_fake_pdf_converter(tmp_path, monkeypatch, src_name='doc.MD')
     assert main(['doc.pdf']) == 0
     assert main(['doc.PDF']) == 0
 
@@ -83,3 +83,23 @@ def test_list(capsys):
     out = capsys.readouterr().out
     assert 'docx -> pdf' in out
     assert 'svg -> png' in out
+
+
+def test_output_not_created(tmp_path, monkeypatch, capsys):
+    _install_fake_pdf_converter(tmp_path, monkeypatch, ['true'])
+    assert main(['doc.pdf']) == 1
+    assert 'was not created' in capsys.readouterr().err
+
+
+def test_output_not_updated(tmp_path, monkeypatch, capsys):
+    _install_fake_pdf_converter(tmp_path, monkeypatch, ['true'])
+    (tmp_path / 'doc.pdf').write_text('old')
+    assert main(['--force', 'doc.pdf']) == 1
+    assert 'was not updated' in capsys.readouterr().err
+
+
+def test_force_overwrites(tmp_path, monkeypatch):
+    _install_fake_pdf_converter(tmp_path, monkeypatch)
+    (tmp_path / 'doc.pdf').write_text('old')
+    assert main(['--force', 'doc.pdf']) == 0
+    assert (tmp_path / 'doc.pdf').read_text() == ''

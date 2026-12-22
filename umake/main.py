@@ -29,6 +29,15 @@ def parse_args(args):
     return args
 
 
+def _file_state(path):
+    '''Return a value that changes when `path` is rewritten (None if missing)'''
+    try:
+        st = path.stat()
+    except FileNotFoundError:
+        return None
+    return (st.st_mtime_ns, st.st_size, st.st_ino)
+
+
 def main(args=None):
     args = parse_args(sys.argv[1:] if args is None else args)
     if args.list:
@@ -85,6 +94,7 @@ def main(args=None):
                 return 0
         else:
             print('Overwriting')
+    before = _file_state(target)
     try:
         cs.registry[(ext1, c.suffix.lower())](target, c)
     except FileNotFoundError as e:
@@ -92,6 +102,14 @@ def main(args=None):
         return 1
     except subprocess.CalledProcessError as e:
         sys.stderr.write(f'Conversion failed: `{" ".join(map(str, e.cmd))}` exited with status {e.returncode}\n')
+        return 1
+    # Some tools (e.g., libreoffice) can exit with status 0 even if they fail
+    after = _file_state(target)
+    if after is None:
+        sys.stderr.write(f'Conversion failed: {target} was not created\n')
+        return 1
+    if after == before:
+        sys.stderr.write(f'Conversion failed: {target} was not updated\n')
         return 1
     return 0
 
