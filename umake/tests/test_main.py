@@ -12,12 +12,12 @@ def test_no_arguments_exits():
 
 def test_parse_target():
     args = parse_args(['file.pdf'])
-    assert args.target.name == 'file.pdf'
+    assert [t.name for t in args.targets] == ['file.pdf']
 
 
 def test_supports_without_target():
     args = parse_args(['--supports', 'docx', 'pdf'])
-    assert args.target is None
+    assert args.targets == []
     assert args.supports == ['docx', 'pdf']
 
 
@@ -197,3 +197,18 @@ def test_dry_run_shows_every_command(tmp_path, capsys):
     (tmp_path / 'doc.tex').write_text('')
     assert main(['--dry-run', str(tmp_path / 'doc.pdf')]) == 0
     assert capsys.readouterr().out.count('xelatex') == 3
+
+
+def test_multiple_targets(tmp_path, monkeypatch):
+    _install_fake_pdf_converter(tmp_path, monkeypatch)
+    (tmp_path / 'other.md').write_text('')
+    assert main(['doc.pdf', 'other.pdf']) == 0
+    assert (tmp_path / 'doc.pdf').exists()
+    assert (tmp_path / 'other.pdf').exists()
+
+
+def test_multiple_targets_continue_after_failure(tmp_path, monkeypatch, capsys):
+    _install_fake_pdf_converter(tmp_path, monkeypatch)
+    assert main(['missing.pdf', 'doc.pdf']) == 1
+    assert (tmp_path / 'doc.pdf').exists()
+    assert 'No candidates found for missing.pdf' in capsys.readouterr().err

@@ -11,11 +11,12 @@ def parse_args(args):
 
     umake file.pdf
     umake --force file.pdf
+    umake first.pdf second.pdf
 
     '''
     import argparse
     parser = argparse.ArgumentParser(description='Convert files')
-    parser.add_argument('target', type=pathlib.Path, help='Target file to generate', nargs='?')
+    parser.add_argument('targets', metavar='target', type=pathlib.Path, help='Target file(s) to generate', nargs='*')
     parser.add_argument('--force', action='store_true', help='Execute even if target file exists')
     parser.add_argument('--dry-run', action='store_true', help='Print the commands without running them')
     parser.add_argument('--from',
@@ -29,27 +30,13 @@ def parse_args(args):
                         metavar=('ext1', 'ext2'))
     parser.add_argument('--list', action='store_true', help='List all supported conversions')
     args = parser.parse_args(args)
-    if args.target is None and args.supports is None and not args.list:
+    if not args.targets and args.supports is None and not args.list:
         parser.error('a target file is required (unless --supports or --list is used)')
     return args
 
 
-def main(args=None):
-    args = parse_args(sys.argv[1:] if args is None else args)
-    if args.list:
-        print('Supported conversions:')
-        for target, src in sorted(cs.registry, key=lambda k: (k[1], k[0])):
-            print(f'  {src[1:]} -> {target[1:]}')
-        return 0
-    if args.supports:
-        ext1, ext2 = [e.lower().removeprefix('.') for e in args.supports]
-        if (f'.{ext2}', f'.{ext1}') in cs.registry:
-            print(f'Conversion from {ext1} to {ext2} is supported')
-            return 0
-        else:
-            print(f'Conversion from {ext1} to {ext2} is not supported')
-            return 1
-    target = args.target
+def make_target(target, args):
+    '''Generate a single target, returning the exit status'''
     if not target.suffix:
         sys.stderr.write(f'Target {target} has no suffix, cannot determine what to convert to\n')
         return 1
@@ -117,6 +104,29 @@ def main(args=None):
         sys.stderr.write(f'Conversion failed: {e}\n')
         return 1
     return 0
+
+
+def main(args=None):
+    args = parse_args(sys.argv[1:] if args is None else args)
+    if args.list:
+        print('Supported conversions:')
+        for target, src in sorted(cs.registry, key=lambda k: (k[1], k[0])):
+            print(f'  {src[1:]} -> {target[1:]}')
+        return 0
+    if args.supports:
+        ext1, ext2 = [e.lower().removeprefix('.') for e in args.supports]
+        if (f'.{ext2}', f'.{ext1}') in cs.registry:
+            print(f'Conversion from {ext1} to {ext2} is supported')
+            return 0
+        else:
+            print(f'Conversion from {ext1} to {ext2} is not supported')
+            return 1
+    # Attempt every target, even if an earlier one fails
+    status = 0
+    for target in args.targets:
+        if make_target(target, args) != 0:
+            status = 1
+    return status
 
 if __name__ == '__main__':
     sys.exit(main())

@@ -23,6 +23,13 @@ Currently supported transformations:
 - `HEIC` to `JPEG`/`JPG`/`PNG`: `umake file.jpeg` or `umake file.png` (uses `heif-convert` on the command line)
 - `PNG` to `JPG`/`JPEG` and `JPG`/`JPEG` to `PNG`: `umake file.jpg` or `umake file.png` (uses `magick` from ImageMagick, or `convert` if `magick` is not available)
 
+Several targets can be given at once. If one fails, `umake` still attempts the others
+and exits with a non-zero status at the end:
+
+```bash
+umake report.pdf figure.png
+```
+
 If several source files match (e.g., both `file.docx` and `file.md` exist),
 `umake` asks which one to use. Use `--from` to choose without being asked:
 
