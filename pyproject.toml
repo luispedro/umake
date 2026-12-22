@@ -25,3 +25,8 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.dynamic]
 version = {attr = "umake.umake_version.__version__"}
 
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+

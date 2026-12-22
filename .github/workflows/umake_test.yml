@@ -28,7 +28,6 @@ jobs:
       run : |
         uv sync --all-extras --dev
         uv pip install .
-        uv pip install pytest
     - name: Test
       shell: bash -l {0}
       run: |
