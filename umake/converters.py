@@ -74,6 +74,8 @@ class XelateXConverter(SubprocessConverter):
 
     def build_command(self, target, src):
         return ['xelatex',
+                '-interaction=nonstopmode',
+                '-halt-on-error',
                 '-output-directory', str(pathlib.Path(target).absolute().parent),
                 src]
 

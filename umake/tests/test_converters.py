@@ -31,3 +31,9 @@ def test_build_command_output_directory():
 
     cmd = cs.registry[('.pdf', '.tex')].build_command('/some/dir/report.pdf', '/some/dir/report.tex')
     assert cmd[cmd.index('-output-directory') + 1] == '/some/dir'
+
+
+def test_xelatex_does_not_prompt():
+    cmd = cs.registry[('.pdf', '.tex')].build_command('/some/dir/report.pdf', '/some/dir/report.tex')
+    assert '-interaction=nonstopmode' in cmd
+    assert '-halt-on-error' in cmd
