@@ -13,7 +13,11 @@ def test_has_conversions():
 
     assert ('.jpg', '.png') in cs.registry
     assert ('.png', '.jpg') in cs.registry
+    assert ('.jpeg', '.png') in cs.registry
+    assert ('.png', '.jpeg') in cs.registry
     assert ('.md', '.docx') in cs.registry
+    assert ('.md', '.html') in cs.registry
+    assert ('.docx', '.html') in cs.registry
     assert ('.pdf', '.md') in cs.registry
 
     assert ('.docx', '.pdf') not in cs.registry

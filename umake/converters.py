@@ -61,6 +61,8 @@ class PandocConverter(SubprocessConverter):
         ('.pdf', '.md'),
         ('.html', '.md'),
         ('.md', '.docx'),
+        ('.md', '.html'),
+        ('.docx', '.html'),
     )
 
     def build_command(self, target, src):
@@ -138,7 +140,9 @@ class HeifConverter(SubprocessConverter):
 class ImageMagickConverter(SubprocessConverter):
     _conversions = (
         ('.jpg', '.png'),
+        ('.jpeg', '.png'),
         ('.png', '.jpg'),
+        ('.png', '.jpeg'),
     )
 
     def build_command(self, target, src):
