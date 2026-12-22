@@ -61,9 +61,9 @@ def main(args=None):
         sys.stderr.write(f'Directory {target.parent} does not exist\n')
         return 1
     candidates = []
-    for c in target.absolute().parent.iterdir():
+    for c in sorted(target.absolute().parent.iterdir()):
         if c.stem == target.stem and c.suffix.lower() != ext1:
-            if (ext1, c.suffix.lower()) in cs.registry:
+            if (ext1, c.suffix.lower()) in cs.registry and c.is_file():
                 candidates.append(c)
     if len(candidates) == 0:
         sys.stderr.write(f'No candidates found for {target}\n')

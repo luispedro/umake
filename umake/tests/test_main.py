@@ -140,3 +140,14 @@ def test_dots_in_name(tmp_path, monkeypatch, recwarn):
     _install_fake_pdf_converter(tmp_path, monkeypatch, src_name='doc.v2.md')
     assert main(['doc.v2.pdf']) == 0
     assert len(recwarn) == 0
+
+
+def test_candidates_are_sorted_files(tmp_path, monkeypatch, capsys):
+    _install_fake_pdf_converter(tmp_path, monkeypatch)
+    for name in ['doc.tex', 'doc.docx', 'doc.svg']:
+        (tmp_path / name).write_text('')
+    (tmp_path / 'doc.odt').mkdir()
+    monkeypatch.setattr('builtins.input', lambda prompt='': '1')
+    assert main(['doc.pdf']) == 0
+    listed = [line.rsplit('/', 1)[-1] for line in capsys.readouterr().out.splitlines() if line.startswith('[')]
+    assert listed == ['doc.docx', 'doc.md', 'doc.svg', 'doc.tex']
