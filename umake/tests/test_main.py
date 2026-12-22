@@ -151,3 +151,17 @@ def test_candidates_are_sorted_files(tmp_path, monkeypatch, capsys):
     assert main(['doc.pdf']) == 0
     listed = [line.rsplit('/', 1)[-1] for line in capsys.readouterr().out.splitlines() if line.startswith('[')]
     assert listed == ['doc.docx', 'doc.md', 'doc.svg', 'doc.tex']
+
+
+@pytest.mark.parametrize('answer,expected', [('y', ''), ('Y', ''), ('n', 'old'), ('', 'old')])
+def test_overwrite_prompt(tmp_path, monkeypatch, answer, expected):
+    _install_fake_pdf_converter(tmp_path, monkeypatch)
+    (tmp_path / 'doc.pdf').write_text('old')
+    prompts = []
+    def fake_input(prompt=''):
+        prompts.append(prompt)
+        return answer
+    monkeypatch.setattr('builtins.input', fake_input)
+    assert main(['doc.pdf']) == 0
+    assert prompts == ['Do you want to overwrite it? [y/N] ']
+    assert (tmp_path / 'doc.pdf').read_text() == expected

@@ -92,11 +92,10 @@ def main(args=None):
         is_newer = target.stat().st_mtime > c.stat().st_mtime
         print(f'File {target} already exists ({"and is newer" if is_newer else "but is older"})', end=' ')
         if not args.force:
-            print('Do you want to overwrite it? [y/N]')
             try:
-                answer = input()
+                answer = input('Do you want to overwrite it? [y/N] ')
             except EOFError:
-                sys.stderr.write('No answer given, not overwriting (use --force to overwrite)\n')
+                sys.stderr.write('\nNo answer given, not overwriting (use --force to overwrite)\n')
                 return 1
             if answer not in ['y', 'Y']:
                 return 0
