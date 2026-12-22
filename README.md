@@ -37,6 +37,16 @@ If several source files match (e.g., both `file.docx` and `file.md` exist),
 umake --from docx file.pdf
 ```
 
+If a spreadsheet has several sheets, `umake` asks which one to export to `CSV`. Use
+`--sheet` to choose by name or number (starting at 1):
+
+```bash
+umake --sheet Results file.csv
+```
+
+The sheets in `XLS` files cannot be listed, so `umake` prints a warning and exports the
+first one unless `--sheet` is given with a number.
+
 Use `--force` to overwrite an existing target without being asked, and `--dry-run` to
 print the commands without running them.
 

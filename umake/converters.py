@@ -4,6 +4,8 @@ import re
 import shutil
 import subprocess
 import tempfile
+import zipfile
+from xml.etree import ElementTree
 
 registry = {}
 
@@ -42,6 +44,10 @@ class SubprocessConverter(Converter):
     def prepare_output_directory(self, outdir, src):
         pass
 
+    def find_output(self, expected):
+        '''Path of the generated file, for tools that may not use the expected name'''
+        return expected
+
     def __call__(self, target, src):
         '''Convert `src` to `target`
 
@@ -65,6 +71,7 @@ class SubprocessConverter(Converter):
                     subprocess.check_call(command, cwd=outdir)
                 else:
                     subprocess.check_call(command)
+            output = self.find_output(output)
             # Some tools (e.g., libreoffice) can exit with status 0 even if they fail
             if not output.is_file():
                 raise ConversionError(f'{command[0]} did not produce any output')
@@ -158,25 +165,75 @@ class LibreOfficeConverter(SubprocessConverter):
                     ('.pdf', '.doc'),
                     ('.pdf', '.odt'),
                     ('.pdf', '.rtf'),
-                    ('.csv', '.xlsx'),
-                    ('.csv', '.xls'),
-                    ('.csv', '.ods'),
                     ('.pdf', '.pptx'),
                     ('.pdf', '.ppt'),
                    )
+
+    def output_filter(self):
+        return 'pdf'
+
     def build_command(self, target, src):
-        suffix = pathlib.Path(target).suffix.lower()
-        if suffix == '.pdf':
-            to = 'pdf'
-        elif suffix == '.csv':
-            to = 'csv'
-        else:
-            raise NotImplementedError(f'LibreOfficeConverter: Conversion to {target} not implemented')
         return ['libreoffice',
                 '--headless',
-                '--convert-to', to,
+                '--convert-to', self.output_filter(),
                 '--outdir', str(pathlib.Path(target).absolute().parent),
                 src]
+
+
+def list_sheets(path):
+    '''Names of the sheets in a spreadsheet, in order
+
+    Returns None if they cannot be determined (e.g., for the binary .xls format)'''
+    def local_name(name):
+        return name.rsplit('}', 1)[-1]
+
+    member, tag = {
+        '.xlsx': ('xl/workbook.xml', 'sheet'),
+        '.ods': ('content.xml', 'table'),
+    }.get(pathlib.Path(path).suffix.lower(), (None, None))
+    if member is None:
+        return None
+    try:
+        with zipfile.ZipFile(path) as z:
+            root = ElementTree.fromstring(z.read(member))
+    except (zipfile.BadZipFile, KeyError, ElementTree.ParseError, RuntimeError, NotImplementedError):
+        return None
+    if tag == 'sheet':
+        parents = [e for e in root if local_name(e.tag) == 'sheets']
+    else:
+        # only direct children, as tables can be nested in cells
+        parents = [e for e in root.iter() if local_name(e.tag) == 'spreadsheet']
+    names = [value
+             for parent in parents
+             for e in parent if local_name(e.tag) == tag
+             for key, value in e.attrib.items() if local_name(key) == 'name']
+    return names or None
+
+
+@register_converter
+class SpreadsheetToCsvConverter(LibreOfficeConverter):
+    _conversions = (('.csv', '.xlsx'),
+                    ('.csv', '.xls'),
+                    ('.csv', '.ods'),
+                   )
+
+    def __init__(self, sheet=None, **kwargs):
+        '''`sheet` is the number of the sheet to export, starting at 1 (default: first)'''
+        super().__init__(**kwargs)
+        self.sheet = sheet
+
+    def output_filter(self):
+        if self.sheet is None:
+            return 'csv'
+        # Comma-separated, double quotes, UTF-8 (76), from line 1, cells as
+        # displayed. The last field is the sheet number. See
+        # https://help.libreoffice.org/latest/en-US/text/shared/guide/csv_params.html
+        return f'csv:Text - txt - csv (StarCalc):44,34,76,1,,0,false,true,false,false,false,{self.sheet}'
+
+    def find_output(self, expected):
+        # libreoffice adds the sheet name when a sheet number is given
+        found = list(expected.parent.glob('*.csv'))
+        return found[0] if len(found) == 1 else expected
 
 
 @register_converter

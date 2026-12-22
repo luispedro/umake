@@ -221,3 +221,56 @@ def test_existing_media_directory_prompts(tmp_path, monkeypatch, capsys):
     assert main([str(tmp_path / 'doc.md')]) == 1
     assert 'doc_media already exists' in capsys.readouterr().out
     assert not (tmp_path / 'doc.md').exists()
+
+
+def _spreadsheet_filter(tmp_path, monkeypatch, capsys, sheets, args=(), answer=None):
+    '''Return exit status, the filter passed to libreoffice (if any), and stderr'''
+    from umake import converters as cs
+    (tmp_path / 'doc.xlsx').write_text('')
+    monkeypatch.setattr(cs, 'list_sheets', lambda path: sheets)
+    monkeypatch.setattr('builtins.input', _raise_eof if answer is None else lambda prompt='': answer)
+    status = main(['--dry-run', *args, str(tmp_path / 'doc.csv')])
+    captured = capsys.readouterr()
+    command = shlex.split(captured.out.splitlines()[-1]) if status == 0 else None
+    return status, command and command[command.index('--convert-to') + 1], captured.err
+
+
+def test_single_sheet_does_not_prompt(tmp_path, monkeypatch, capsys):
+    assert _spreadsheet_filter(tmp_path, monkeypatch, capsys, ['A']) == (0, 'csv', '')
+
+
+def test_multiple_sheets_prompt(tmp_path, monkeypatch, capsys):
+    status, out_filter, _ = _spreadsheet_filter(tmp_path, monkeypatch, capsys, ['A', 'B'], answer='2')
+    assert status == 0
+    assert out_filter.endswith(',2')
+
+
+def test_multiple_sheets_without_input(tmp_path, monkeypatch, capsys):
+    status, _, err = _spreadsheet_filter(tmp_path, monkeypatch, capsys, ['A', 'B'])
+    assert status == 1
+    assert '--sheet' in err
+
+
+# a name takes precedence over a number
+@pytest.mark.parametrize('sheet,expected', [('B', 2), ('1', 3), ('2', 2)])
+def test_sheet_option(tmp_path, monkeypatch, capsys, sheet, expected):
+    status, out_filter, _ = _spreadsheet_filter(
+        tmp_path, monkeypatch, capsys, ['A', 'B', '1'], ['--sheet', sheet])
+    assert status == 0
+    assert out_filter.endswith(f',{expected}')
+
+
+@pytest.mark.parametrize('sheet', ['C', '0', '3'])
+def test_sheet_option_without_match(tmp_path, monkeypatch, capsys, sheet):
+    status, _, err = _spreadsheet_filter(tmp_path, monkeypatch, capsys, ['A', 'B'], ['--sheet', sheet])
+    assert status == 1
+    assert 'available: A, B' in err
+
+
+def test_unknown_sheets(tmp_path, monkeypatch, capsys):
+    status, out_filter, err = _spreadsheet_filter(tmp_path, monkeypatch, capsys, None)
+    assert (status, out_filter) == (0, 'csv')
+    assert 'Warning' in err
+    status, out_filter, _ = _spreadsheet_filter(tmp_path, monkeypatch, capsys, None, ['--sheet', '2'])
+    assert status == 0
+    assert out_filter.endswith(',2')

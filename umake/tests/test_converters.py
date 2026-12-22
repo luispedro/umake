@@ -150,3 +150,37 @@ def test_docx_to_markdown_extracts_media(tmp_path, monkeypatch):
     assert (tmp_path / 'my doc.md').read_text() == 'text'
     assert (media / 'image1.png').read_text() == 'new'
     assert (media / 'unrelated.png').read_text() == 'keep'
+
+
+def _write_zip(path, member, content):
+    with cs.zipfile.ZipFile(path, 'w') as z:
+        z.writestr(member, content)
+
+
+def test_list_sheets_xlsx(tmp_path):
+    _write_zip(tmp_path / 'f.xlsx', 'xl/workbook.xml',
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<sheets><sheet name="First" sheetId="1"/><sheet name="A &amp; B" sheetId="2"/></sheets></workbook>')
+    assert cs.list_sheets(tmp_path / 'f.xlsx') == ['First', 'A & B']
+
+
+def test_list_sheets_ods(tmp_path):
+    _write_zip(tmp_path / 'f.ods', 'content.xml',
+        '<o:document-content xmlns:o="urn:oasis:names:tc:opendocument:xmlns:office:1.0"'
+        ' xmlns:t="urn:oasis:names:tc:opendocument:xmlns:table:1.0"><o:body><o:spreadsheet>'
+        '<t:table t:name="First" t:style-name="ta1"><t:table t:name="nested"/></t:table>'
+        '<t:table t:name="Second"/></o:spreadsheet></o:body></o:document-content>')
+    assert cs.list_sheets(tmp_path / 'f.ods') == ['First', 'Second']
+
+
+def test_list_sheets_unknown(tmp_path):
+    for name in ['f.xls', 'f.xlsx', 'f.ods']:
+        (tmp_path / name).write_text('not a spreadsheet')
+        assert cs.list_sheets(tmp_path / name) is None
+
+
+def test_csv_output_with_sheet_name(tmp_path, monkeypatch):
+    _fake_tool(monkeypatch, '-Second.csv')
+    (tmp_path / 'f.xlsx').write_text('')
+    cs.SpreadsheetToCsvConverter(sheet=2)(tmp_path / 'f.csv', tmp_path / 'f.xlsx')
+    assert {p.name for p in tmp_path.iterdir()} == {'f.xlsx', 'f.csv'}

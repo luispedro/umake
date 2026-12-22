@@ -23,6 +23,8 @@ def parse_args(args):
                         dest='source_ext',
                         metavar='EXT',
                         help='Only consider source files with this extension')
+    parser.add_argument('--sheet',
+                        help='Sheet to export when converting a spreadsheet to CSV (name or number, starting at 1)')
     parser.add_argument('--supports',
                         action='store',
                         nargs=2,
@@ -33,6 +35,50 @@ def parse_args(args):
     if not args.targets and args.supports is None and not args.list:
         parser.error('a target file is required (unless --supports or --list is used)')
     return args
+
+
+def ask_number(prompt, first, last):
+    '''Ask for a number between `first` and `last` (None if there is no input)'''
+    while True:
+        try:
+            i = int(input(prompt))
+        except EOFError:
+            return None
+        except ValueError:
+            print('Please enter a number')
+            continue
+        if first <= i <= last:
+            return i
+        print(f'Please enter a number between {first} and {last}')
+
+
+def select_sheet(src, requested):
+    '''Return the converter for the sheet to export, or None if none was selected'''
+    sheets = cs.list_sheets(src)
+    if requested is not None:
+        if sheets is not None and requested in sheets:
+            return cs.SpreadsheetToCsvConverter(sheet=sheets.index(requested) + 1)
+        if requested.isdecimal() and int(requested) >= 1 and (sheets is None or int(requested) <= len(sheets)):
+            return cs.SpreadsheetToCsvConverter(sheet=int(requested))
+        if sheets is None:
+            sys.stderr.write(f'Cannot read the sheet names in {src}, use a sheet number (starting at 1)\n')
+        else:
+            sys.stderr.write(f'No sheet {requested} in {src} (available: {", ".join(sheets)})\n')
+        return None
+    if sheets is None:
+        sys.stderr.write(f'Warning: cannot check whether {src} has several sheets, exporting only the first '
+                         '(use --sheet to choose another by number)\n')
+        return cs.SpreadsheetToCsvConverter()
+    if len(sheets) == 1:
+        return cs.SpreadsheetToCsvConverter()
+    print(f'{src} has several sheets, but a CSV file can only contain one:')
+    for i, name in enumerate(sheets, start=1):
+        print(f'[{i}] {name}')
+    i = ask_number('Which one do you want to export? ', 1, len(sheets))
+    if i is None:
+        sys.stderr.write('\nNo sheet selected (use --sheet to choose one by name or number)\n')
+        return None
+    return cs.SpreadsheetToCsvConverter(sheet=i)
 
 
 def make_target(target, args):
@@ -59,23 +105,18 @@ def make_target(target, args):
         print(f'Multiple candidates found for {target}:')
         for i,c in enumerate(candidates):
             print(f'[{i}] {c}')
-        while True:
-            try:
-                i = input('Which one do you want to convert? ')
-                i = int(i)
-            except EOFError:
-                sys.stderr.write('\nNo source file selected (use --from to choose one by extension)\n')
-                return 1
-            except ValueError:
-                print('Please enter a number')
-                continue
-            if 0 <= i < len(candidates):
-                break
-            print(f'Please enter a number between 0 and {len(candidates)-1}')
+        i = ask_number('Which one do you want to convert? ', 0, len(candidates) - 1)
+        if i is None:
+            sys.stderr.write('\nNo source file selected (use --from to choose one by extension)\n')
+            return 1
         c = candidates[i]
     else:
         [c] = candidates
     converter = cs.registry[(ext1, c.suffix.lower())]
+    if isinstance(converter, cs.SpreadsheetToCsvConverter):
+        converter = select_sheet(c, args.sheet)
+        if converter is None:
+            return 1
     if args.dry_run:
         for command in converter.commands(target, c):
             print(shlex.join(command))
