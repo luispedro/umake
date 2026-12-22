@@ -1,3 +1,5 @@
+import shlex
+
 import pytest
 
 from umake.main import main, parse_args
@@ -179,3 +181,18 @@ def test_from_without_match(tmp_path, monkeypatch, capsys):
     _install_fake_pdf_converter(tmp_path, monkeypatch)
     assert main(['--from', 'docx', 'doc.pdf']) == 1
     assert 'No candidates found' in capsys.readouterr().err
+
+
+def test_dry_run(tmp_path, monkeypatch, capsys):
+    _install_fake_pdf_converter(tmp_path, monkeypatch, src_name='my doc.md')
+    (tmp_path / 'my doc.pdf').write_text('old')
+    monkeypatch.setattr('builtins.input', _raise_eof)
+    assert main(['--dry-run', 'my doc.pdf']) == 0
+    assert (tmp_path / 'my doc.pdf').read_text() == 'old'
+    assert shlex.split(capsys.readouterr().out) == ['cp', str(tmp_path / 'my doc.md'), 'my doc.pdf']
+
+
+def test_dry_run_shows_every_command(tmp_path, capsys):
+    (tmp_path / 'doc.tex').write_text('')
+    assert main(['--dry-run', str(tmp_path / 'doc.pdf')]) == 0
+    assert capsys.readouterr().out.count('xelatex') == 2

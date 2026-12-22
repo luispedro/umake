@@ -29,7 +29,8 @@ If several source files match (e.g., both `file.docx` and `file.md` exist),
 umake --from docx file.pdf
 ```
 
-Use `--force` to overwrite an existing target without being asked.
+Use `--force` to overwrite an existing target without being asked, and `--dry-run` to
+print the commands without running them.
 
 Run `umake --list` to print all conversions supported by your installed version.
 

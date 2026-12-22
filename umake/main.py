@@ -1,5 +1,6 @@
 import sys
 import pathlib
+import shlex
 import subprocess
 from umake import converters as cs
 
@@ -16,6 +17,7 @@ def parse_args(args):
     parser = argparse.ArgumentParser(description='Convert files')
     parser.add_argument('target', type=pathlib.Path, help='Target file to generate', nargs='?')
     parser.add_argument('--force', action='store_true', help='Execute even if target file exists')
+    parser.add_argument('--dry-run', action='store_true', help='Print the commands without running them')
     parser.add_argument('--from',
                         dest='source_ext',
                         metavar='EXT',
@@ -95,6 +97,10 @@ def main(args=None):
         c = candidates[i]
     else:
         [c] = candidates
+    if args.dry_run:
+        for command in cs.registry[(ext1, c.suffix.lower())].commands(target, c):
+            print(shlex.join(command))
+        return 0
     if target.exists():
         is_newer = target.stat().st_mtime > c.stat().st_mtime
         print(f'File {target} already exists ({"and is newer" if is_newer else "but is older"})', end=' ')

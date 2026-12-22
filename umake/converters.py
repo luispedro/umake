@@ -32,11 +32,15 @@ class SubprocessConverter(Converter):
     def build_command(self, target, src):
         raise NotImplementedError
 
+    def commands(self, target, src):
+        '''List of commands to run, in order'''
+        return [self.build_command(str(target), str(src))]
+
     def __call__(self, target, src):
-        command = self.build_command(str(target), str(src))
-        if not self.quiet:
-            print(' '.join(map(str,command)))
-        subprocess.check_call(command)
+        for command in self.commands(target, src):
+            if not self.quiet:
+                print(' '.join(map(str,command)))
+            subprocess.check_call(command)
 
 @register_converter
 class InkscapeConverter(SubprocessConverter):
@@ -80,9 +84,11 @@ class XelateXConverter(SubprocessConverter):
                 '-output-directory', str(pathlib.Path(target).absolute().parent),
                 src]
 
-    def __call__(self, target, src):
+    def commands(self, target, src):
         # run twice so cross-references and tables of contents are up to date
-        super().__call__(target, src)
+        return super().commands(target, src) * 2
+
+    def __call__(self, target, src):
         super().__call__(target, src)
         _rename_output(target, src)
 
