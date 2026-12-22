@@ -60,6 +60,9 @@ def main(args=None):
     if len(target.suffixes) > 1:
         warnings.warn(f'File {target} has multiple suffixes {target.suffixes}, only the last one will be considered')
     ext1 = target.suffix.lower()
+    if not target.absolute().parent.is_dir():
+        sys.stderr.write(f'Directory {target.parent} does not exist\n')
+        return 1
     candidates = []
     for c in target.absolute().parent.iterdir():
         if c.stem == target.stem and c.suffix.lower() != ext1:
@@ -76,6 +79,9 @@ def main(args=None):
             try:
                 i = input('Which one do you want to convert? ')
                 i = int(i)
+            except EOFError:
+                sys.stderr.write('\nNo source file selected\n')
+                return 1
             except ValueError:
                 print('Please enter a number')
                 continue
@@ -90,7 +96,12 @@ def main(args=None):
         print(f'File {target} already exists ({"and is newer" if is_newer else "but is older"})', end=' ')
         if not args.force:
             print('Do you want to overwrite it? [y/N]')
-            if input() not in ['y', 'Y']:
+            try:
+                answer = input()
+            except EOFError:
+                sys.stderr.write('No answer given, not overwriting (use --force to overwrite)\n')
+                return 1
+            if answer not in ['y', 'Y']:
                 return 0
         else:
             print('Overwriting')

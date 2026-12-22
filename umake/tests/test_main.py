@@ -108,3 +108,29 @@ def test_force_overwrites(tmp_path, monkeypatch):
 def test_supports_leading_dots():
     assert main(['--supports', '.docx', '.pdf']) == 0
     assert main(['--supports', '.pdf', '.docx']) == 1
+
+
+def _raise_eof(prompt=''):
+    raise EOFError
+
+
+def test_missing_directory(tmp_path, capsys):
+    assert main([str(tmp_path / 'missing' / 'doc.pdf')]) == 1
+    assert 'does not exist' in capsys.readouterr().err
+
+
+def test_eof_at_candidate_prompt(tmp_path, monkeypatch, capsys):
+    _install_fake_pdf_converter(tmp_path, monkeypatch)
+    (tmp_path / 'doc.docx').write_text('')
+    monkeypatch.setattr('builtins.input', _raise_eof)
+    assert main(['doc.pdf']) == 1
+    assert 'No source file selected' in capsys.readouterr().err
+
+
+def test_eof_at_overwrite_prompt(tmp_path, monkeypatch, capsys):
+    _install_fake_pdf_converter(tmp_path, monkeypatch)
+    (tmp_path / 'doc.pdf').write_text('old')
+    monkeypatch.setattr('builtins.input', _raise_eof)
+    assert main(['doc.pdf']) == 1
+    assert (tmp_path / 'doc.pdf').read_text() == 'old'
+    assert '--force' in capsys.readouterr().err
