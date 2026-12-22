@@ -170,5 +170,9 @@ class ImageMagickConverter(SubprocessConverter):
     def build_command(self, target, src):
         # ImageMagick 7 deprecates `convert` in favour of `magick`
         tool = 'magick' if shutil.which('magick') else 'convert'
-        return [tool, src, target]
+        options = []
+        if pathlib.Path(target).suffix.lower() in ('.jpg', '.jpeg'):
+            # JPEG has no transparency; without this, transparent areas turn black
+            options = ['-background', 'white', '-flatten']
+        return [tool, src, *options, target]
 

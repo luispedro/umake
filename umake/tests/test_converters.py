@@ -48,9 +48,17 @@ def test_xelatex_does_not_prompt():
 def test_imagemagick_prefers_magick(monkeypatch):
     converter = cs.registry[('.jpg', '.png')]
     monkeypatch.setattr(cs.shutil, 'which', lambda name: f'/usr/bin/{name}')
-    assert converter.build_command('a.jpg', 'a.png') == ['magick', 'a.png', 'a.jpg']
+    assert converter.build_command('a.jpg', 'a.png')[0] == 'magick'
     monkeypatch.setattr(cs.shutil, 'which', lambda name: None)
-    assert converter.build_command('a.jpg', 'a.png') == ['convert', 'a.png', 'a.jpg']
+    assert converter.build_command('a.jpg', 'a.png')[0] == 'convert'
+
+
+def test_imagemagick_flattens_only_jpeg():
+    for target in ['a.jpg', 'a.jpeg', 'a.JPG']:
+        cmd = cs.registry[('.jpg', '.png')].build_command(target, 'a.png')
+        assert cmd[1:] == ['a.png', '-background', 'white', '-flatten', target]
+    cmd = cs.registry[('.png', '.jpg')].build_command('a.png', 'a.jpg')
+    assert cmd[1:] == ['a.jpg', 'a.png']
 
 
 @pytest.mark.parametrize('target_suffix,src_suffix', sorted(cs.registry))
