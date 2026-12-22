@@ -20,7 +20,7 @@ Currently supported transformations:
 - `MD` to `DOCX`/`PDF`/`HTML`: `umake file.docx`, `umake file.pdf`, or `umake file.html` (uses [pandoc](https://pandoc.org/) on the command line)
 - `DOCX` to `MD`: `umake file.md` (uses `pandoc` on the command line)
 - `HEIC` to `JPEG`/`JPG`/`PNG`: `umake file.jpeg` or `umake file.png` (uses `heif-convert` on the command line)
-- `PNG` to `JPG` and `JPG` to `PNG`: `umake file.jpg` or `umake file.png` (uses `convert` from ImageMagick)
+- `PNG` to `JPG` and `JPG` to `PNG`: `umake file.jpg` or `umake file.png` (uses `magick` from ImageMagick, or `convert` if `magick` is not available)
 
 Run `umake --list` to print all conversions supported by your installed version.
 

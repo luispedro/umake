@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-`umake` is a small, dependency-free CLI tool that converts files between formats by shelling out to external tools (inkscape, pandoc, libreoffice, xelatex, heif-convert, ImageMagick's `convert`). The user names the *target* file (e.g. `umake file.pdf`) and umake finds a source file with the same stem and a convertible suffix in the same directory.
+`umake` is a small, dependency-free CLI tool that converts files between formats by shelling out to external tools (inkscape, pandoc, libreoffice, xelatex, heif-convert, ImageMagick's `magick`/`convert`). The user names the *target* file (e.g. `umake file.pdf`) and umake finds a source file with the same stem and a convertible suffix in the same directory.
 
 ## Commands
 

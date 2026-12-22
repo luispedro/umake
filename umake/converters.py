@@ -1,4 +1,5 @@
 import pathlib
+import shutil
 import subprocess
 
 registry = {}
@@ -134,5 +135,7 @@ class ImageMagickConverter(SubprocessConverter):
     )
 
     def build_command(self, target, src):
-        return ['convert', src, target]
+        # ImageMagick 7 deprecates `convert` in favour of `magick`
+        tool = 'magick' if shutil.which('magick') else 'convert'
+        return [tool, src, target]
 

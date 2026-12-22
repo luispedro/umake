@@ -37,3 +37,11 @@ def test_xelatex_does_not_prompt():
     cmd = cs.registry[('.pdf', '.tex')].build_command('/some/dir/report.pdf', '/some/dir/report.tex')
     assert '-interaction=nonstopmode' in cmd
     assert '-halt-on-error' in cmd
+
+
+def test_imagemagick_prefers_magick(monkeypatch):
+    converter = cs.registry[('.jpg', '.png')]
+    monkeypatch.setattr(cs.shutil, 'which', lambda name: f'/usr/bin/{name}')
+    assert converter.build_command('a.jpg', 'a.png') == ['magick', 'a.png', 'a.jpg']
+    monkeypatch.setattr(cs.shutil, 'which', lambda name: None)
+    assert converter.build_command('a.jpg', 'a.png') == ['convert', 'a.png', 'a.jpg']
