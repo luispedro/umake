@@ -46,7 +46,7 @@ def main(args=None):
             print(f'  {src[1:]} -> {target[1:]}')
         return 0
     if args.supports:
-        ext1, ext2 = [e.lower() for e in args.supports]
+        ext1, ext2 = [e.lower().removeprefix('.') for e in args.supports]
         if (f'.{ext2}', f'.{ext1}') in cs.registry:
             print(f'Conversion from {ext1} to {ext2} is supported')
             return 0

@@ -103,3 +103,8 @@ def test_force_overwrites(tmp_path, monkeypatch):
     (tmp_path / 'doc.pdf').write_text('old')
     assert main(['--force', 'doc.pdf']) == 0
     assert (tmp_path / 'doc.pdf').read_text() == ''
+
+
+def test_supports_leading_dots():
+    assert main(['--supports', '.docx', '.pdf']) == 0
+    assert main(['--supports', '.pdf', '.docx']) == 1
