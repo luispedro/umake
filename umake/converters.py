@@ -16,9 +16,14 @@ def register_converter(cls):
 
 
 class Converter:
-    pass
+    def extra_outputs(self, target):
+        '''Paths that may be written in addition to `target`'''
+        return []
 
 class SubprocessConverter(Converter):
+    # Set if the command writes files relative to the current directory
+    run_in_output_directory = False
+
     def __init__(self, **kwargs):
         self.quiet = kwargs.get('quiet', False)
 
@@ -43,7 +48,7 @@ class SubprocessConverter(Converter):
         The tools write to a temporary directory and `target` is only replaced
         if they succeed. The temporary directory is next to `target` so that
         the final move stays within one filesystem.'''
-        src = pathlib.Path(src)
+        src = pathlib.Path(src).absolute()
         suffix = pathlib.Path(target).suffix.lower()
         # Follow symlinks so that they are written through, not replaced
         target = pathlib.Path(target).resolve()
@@ -56,10 +61,17 @@ class SubprocessConverter(Converter):
             for command in self.commands(output, src):
                 if not self.quiet:
                     print(' '.join(map(str,command)), flush=True)
-                subprocess.check_call(command)
+                if self.run_in_output_directory:
+                    subprocess.check_call(command, cwd=outdir)
+                else:
+                    subprocess.check_call(command)
             # Some tools (e.g., libreoffice) can exit with status 0 even if they fail
             if not output.is_file():
                 raise ConversionError(f'{command[0]} did not produce any output')
+            for extra in self.extra_outputs(output):
+                if extra.is_dir():
+                    # Merge, so that unrelated files already there are kept
+                    shutil.copytree(extra, target.parent / extra.name, dirs_exist_ok=True)
             os.replace(output, target)
 
 @register_converter
@@ -80,7 +92,6 @@ class PandocConverter(SubprocessConverter):
         ('.docx', '.md'),
         ('.pdf', '.md'),
         ('.html', '.md'),
-        ('.md', '.docx'),
         ('.md', '.html'),
         ('.docx', '.html'),
     )
@@ -92,6 +103,26 @@ class PandocConverter(SubprocessConverter):
             '-o',
             target,
         ]
+
+@register_converter
+class PandocDocxToMarkdownConverter(PandocConverter):
+    _conversions = (
+        ('.md', '.docx'),
+    )
+    # The media directory is given as a relative path, as pandoc copies it
+    # verbatim into the image links
+    run_in_output_directory = True
+
+    def extra_outputs(self, target):
+        target = pathlib.Path(target)
+        # Many Markdown renderers do not accept links with spaces
+        name = re.sub(r'[^\w.-]+', '_', target.stem) + '_media'
+        return [target.with_name(name)]
+
+    def build_command(self, target, src):
+        [media] = self.extra_outputs(target)
+        return super().build_command(target, src) + [f'--extract-media={media.name}']
+
 
 @register_converter
 class XelateXConverter(SubprocessConverter):

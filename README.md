@@ -18,7 +18,7 @@ Currently supported transformations:
 - `XLSX`/`XLS`/`ODS` to `CSV`: `umake file.csv` (uses `libreoffice` on the command line)
 - `TEX` to `PDF`: `umake file.pdf` (uses `xelatex` on the command line)
 - `MD` to `DOCX`/`PDF`/`HTML`: `umake file.docx`, `umake file.pdf`, or `umake file.html` (uses [pandoc](https://pandoc.org/) on the command line)
-- `DOCX` to `MD`: `umake file.md` (uses `pandoc` on the command line)
+- `DOCX` to `MD`: `umake file.md` (uses `pandoc` on the command line). Images are extracted to `file_media/`
 - `HTML` to `MD`/`DOCX`: `umake file.md` or `umake file.docx` (uses `pandoc` on the command line)
 - `HEIC` to `JPEG`/`JPG`/`PNG`: `umake file.jpeg` or `umake file.png` (uses `heif-convert` on the command line)
 - `PNG` to `JPG`/`JPEG` and `JPG`/`JPEG` to `PNG`: `umake file.jpg` or `umake file.png` (uses `magick` from ImageMagick, or `convert` if `magick` is not available)

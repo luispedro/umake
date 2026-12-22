@@ -75,13 +75,16 @@ def make_target(target, args):
         c = candidates[i]
     else:
         [c] = candidates
+    converter = cs.registry[(ext1, c.suffix.lower())]
     if args.dry_run:
-        for command in cs.registry[(ext1, c.suffix.lower())].commands(target, c):
+        for command in converter.commands(target, c):
             print(shlex.join(command))
         return 0
-    if target.exists():
-        is_newer = target.stat().st_mtime > c.stat().st_mtime
-        print(f'File {target} already exists ({"and is newer" if is_newer else "but is older"})', end=' ')
+    existing = [p for p in [target, *converter.extra_outputs(target.resolve())] if p.exists()]
+    if existing:
+        for p in existing:
+            is_newer = p.stat().st_mtime > c.stat().st_mtime
+            print(f'{"Directory" if p.is_dir() else "File"} {p} already exists ({"and is newer" if is_newer else "but is older"})', end=' ')
         if not args.force:
             try:
                 answer = input('Do you want to overwrite it? [y/N] ')
@@ -93,7 +96,7 @@ def make_target(target, args):
         else:
             print('Overwriting')
     try:
-        cs.registry[(ext1, c.suffix.lower())](target, c)
+        converter(target, c)
     except FileNotFoundError as e:
         sys.stderr.write(f'{e.filename}: not found — is it installed?\n')
         return 1

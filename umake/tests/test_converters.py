@@ -132,3 +132,21 @@ def test_xelatex_creates_include_directories(tmp_path):
     cs.registry[('.pdf', '.tex')].prepare_output_directory(outdir, src)
     assert [p.name for p in outdir.iterdir()] == ['chapters']
     assert not (tmp_path / 'outside').exists()
+
+
+def test_docx_to_markdown_extracts_media(tmp_path, monkeypatch):
+    def fake_check_call(command, cwd):
+        [media] = [arg.split('=')[1] for arg in command if arg.startswith('--extract-media=')]
+        assert media == 'my_doc_media'
+        (cwd / media / 'media').mkdir(parents=True)
+        (cwd / media / 'media' / 'image1.png').write_text('new')
+        (cwd / 'my doc.md').write_text('text')
+    monkeypatch.setattr(cs.subprocess, 'check_call', fake_check_call)
+    media = tmp_path / 'my_doc_media' / 'media'
+    media.mkdir(parents=True)
+    (media / 'image1.png').write_text('old')
+    (media / 'unrelated.png').write_text('keep')
+    cs.registry[('.md', '.docx')](tmp_path / 'my doc.md', tmp_path / 'my doc.docx')
+    assert (tmp_path / 'my doc.md').read_text() == 'text'
+    assert (media / 'image1.png').read_text() == 'new'
+    assert (media / 'unrelated.png').read_text() == 'keep'

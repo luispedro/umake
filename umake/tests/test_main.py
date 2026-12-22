@@ -31,7 +31,7 @@ def test_candidate_selection_rejects_bad_input(tmp_path, monkeypatch):
     (tmp_path / 'doc.md').write_text('')
     (tmp_path / 'doc.docx').write_text('')
     converted = []
-    class FakeConverter:
+    class FakeConverter(cs.Converter):
         def __call__(self, target, src):
             converted.append(src)
     monkeypatch.setitem(cs.registry, ('.pdf', '.md'), FakeConverter())
@@ -212,3 +212,12 @@ def test_multiple_targets_continue_after_failure(tmp_path, monkeypatch, capsys):
     assert main(['missing.pdf', 'doc.pdf']) == 1
     assert (tmp_path / 'doc.pdf').exists()
     assert 'No candidates found for missing.pdf' in capsys.readouterr().err
+
+
+def test_existing_media_directory_prompts(tmp_path, monkeypatch, capsys):
+    (tmp_path / 'doc.docx').write_text('')
+    (tmp_path / 'doc_media').mkdir()
+    monkeypatch.setattr('builtins.input', _raise_eof)
+    assert main([str(tmp_path / 'doc.md')]) == 1
+    assert 'doc_media already exists' in capsys.readouterr().out
+    assert not (tmp_path / 'doc.md').exists()
