@@ -1,3 +1,5 @@
+import pytest
+
 from umake import converters as cs
 
 def test_has_conversions():
@@ -45,3 +47,20 @@ def test_imagemagick_prefers_magick(monkeypatch):
     assert converter.build_command('a.jpg', 'a.png') == ['magick', 'a.png', 'a.jpg']
     monkeypatch.setattr(cs.shutil, 'which', lambda name: None)
     assert converter.build_command('a.jpg', 'a.png') == ['convert', 'a.png', 'a.jpg']
+
+
+@pytest.mark.parametrize('target_suffix,src_suffix', sorted(cs.registry))
+def test_build_command_uppercase_target(target_suffix, src_suffix):
+    converter = cs.registry[(target_suffix, src_suffix)]
+    assert converter.build_command('/some/dir/f' + target_suffix.upper(), '/some/dir/f' + src_suffix)
+
+
+@pytest.mark.parametrize('target_suffix,src_suffix', [('.pdf', '.tex'), ('.pdf', '.docx'), ('.csv', '.xlsx')])
+def test_uppercase_target_is_renamed(tmp_path, monkeypatch, target_suffix, src_suffix):
+    # these tools always write a lowercase suffix
+    def fake_check_call(command):
+        (tmp_path / f'f{target_suffix}').write_text('output')
+    monkeypatch.setattr(cs.subprocess, 'check_call', fake_check_call)
+    target = tmp_path / f'f{target_suffix.upper()}'
+    cs.registry[(target_suffix, src_suffix)](target, tmp_path / f'f{src_suffix}')
+    assert [p.name for p in tmp_path.iterdir()] == [target.name]

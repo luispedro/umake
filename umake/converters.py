@@ -6,9 +6,9 @@ registry = {}
 
 def _rename_output(target, src):
     '''libreoffice and xelatex name their output after the source stem, so
-    move it onto the target if the names differ'''
+    move it onto the target if the names differ (including `.pdf` vs `.PDF`)'''
     target = pathlib.Path(target).absolute()
-    produced = target.with_name(pathlib.Path(src).stem + target.suffix)
+    produced = target.with_name(pathlib.Path(src).stem + target.suffix.lower())
     if produced != target:
         produced.replace(target)
 
@@ -100,9 +100,10 @@ class LibreOfficeConverter(SubprocessConverter):
                     ('.pdf', '.ppt'),
                    )
     def build_command(self, target, src):
-        if target.endswith('.pdf'):
+        suffix = pathlib.Path(target).suffix.lower()
+        if suffix == '.pdf':
             to = 'pdf'
-        elif target.endswith('.csv'):
+        elif suffix == '.csv':
             to = 'csv'
         else:
             raise NotImplementedError(f'LibreOfficeConverter: Conversion to {target} not implemented')
